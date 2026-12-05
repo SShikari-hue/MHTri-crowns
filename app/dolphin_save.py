@@ -1,20 +1,20 @@
-"""Trova e legge i salvataggi di Monster Hunter Tri nella NAND di Dolphin.
+"""Finds and reads Monster Hunter Tri saves in Dolphin's NAND.
 
-Modulo condiviso fra le app (arredi, corone): stessa copia in ogni progetto.
-Funziona su Windows, macOS e Linux (installato, Flatpak, portatile), su qualunque architettura:
-legge solo file, nessuna dipendenza oltre la libreria standard.
+Module shared by the MH Tri tools (furnishings, crowns): the same copy in every project.
+Works on Windows, macOS and Linux (installed, Flatpak, portable), on any architecture:
+it only reads files, no dependency beyond the standard library.
 """
 import glob, os, re, struct, sys, time
 
 SAVE_SIZE = 0x14000
 SLOT_BASE, SLOT_SIZE = 0x48, 0x6000
-# id titolo (cartella NAND) -> (regione, codice gioco)
+# title id (NAND folder) -> (region, game code)
 TITLES = {'524d4850': ('eu', 'RMHP08'), '524d4845': ('us', 'RMHE08'), '524d484a': ('jp', 'RMHJ08')}
 FLATPAK = os.path.join('.var', 'app', 'org.DolphinEmu.dolphin-emu')
 
 
 def dolphin_user_dirs():
-    """Cartelle utente di Dolphin possibili su questo sistema, dalla più probabile."""
+    """Possible Dolphin user folders on this system, most likely first."""
     home = os.path.expanduser('~')
     c = []
     if os.name == 'nt':
@@ -65,7 +65,7 @@ def _ini_nand(ini):
 
 
 def nand_roots(user_dir):
-    """NAND di Dolphin: <utente>/Wii, oppure NANDRootPath se impostato in Dolphin.ini."""
+    """Dolphin's NAND: <user>/Wii, or NANDRootPath if set in Dolphin.ini."""
     home = os.path.expanduser('~')
     inis = [os.path.join(user_dir, 'Config', 'Dolphin.ini')]
     if os.name != 'nt' and sys.platform != 'darwin':
@@ -91,7 +91,7 @@ def region_of(path):
 
 
 def is_save(path):
-    """Vero se il file sembra un salvataggio di MH Tri con almeno un personaggio."""
+    """True if the file looks like an MH Tri save with at least one character."""
     try:
         if os.path.getsize(path) != SAVE_SIZE:
             return False
@@ -125,7 +125,7 @@ def _dedup(found):
 
 
 def find_saves(user_dirs=None):
-    """Salvataggi nelle cartelle standard di Dolphin, dal più recente."""
+    """Saves in Dolphin's standard folders, newest first."""
     found = []
     for ud in user_dirs or dolphin_user_dirs():
         for root in nand_roots(ud):
@@ -134,10 +134,10 @@ def find_saves(user_dirs=None):
 
 
 def find_saves_in(folder, max_dirs=20000):
-    """Salvataggi dentro una cartella scelta dall'utente.
+    """Saves inside a folder chosen by the user.
 
-    La cartella può essere quella utente di Dolphin, la NAND (Wii), la cartella del gioco o una
-    qualunque cartella che contiene una copia dei file data0X.
+    The folder can be Dolphin's user folder, the NAND (Wii), the game's folder or any folder
+    holding a copy of the data0X files.
     """
     folder = os.path.normpath(os.path.expanduser(folder))
     found = []
@@ -157,7 +157,7 @@ def find_saves_in(folder, max_dirs=20000):
 
 
 def read_file(path):
-    """Contenuto del salvataggio + elenco dei personaggi [(slot, nome)] + slot attivo."""
+    """Save contents + list of characters [(slot, name)] + active slot."""
     with open(path, 'rb') as f:
         d = f.read()
     if len(d) != SAVE_SIZE:

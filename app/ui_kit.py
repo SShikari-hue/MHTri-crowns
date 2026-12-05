@@ -1,11 +1,12 @@
-"""Guscio grafico comune alle app MH Tri (arredi, corone): stessa copia in ogni progetto.
+"""GUI shell shared by the MH Tri tools (furnishings, crowns): the same copy in every project.
 
-Si occupa di tutto ciò che non dipende dal contenuto:
-  - trova il salvataggio di Dolphin (o lo fa scegliere: cartella, poi file);
-  - lo rilegge da solo ogni volta che il gioco salva;
-  - intestazione con salvataggio, personaggio, lingua e "Cambia cartella…" sempre a portata;
-  - tema chiaro/scuro come il sistema, stessi colori della pagina "Fortuna di Tri".
-L'app concreta eredita da SaveApp e implementa render(parent, block, ctx).
+It handles everything that doesn't depend on the content:
+  - reads Dolphin's RAM live when the game is running;
+  - otherwise finds the Dolphin save (or lets the user choose: folder, then file) and re-reads it
+    every time the game saves;
+  - header with source, character, language and "Change folder…" always at hand;
+  - light/dark theme following the system.
+The concrete app inherits from SaveApp and implements from_save, from_live and render.
 """
 import json, locale, os, shutil, struct, subprocess, sys, threading, time
 import tkinter as tk
@@ -14,7 +15,7 @@ from tkinter import filedialog, font as tkfont, ttk
 import dolphin_mem as dm
 import dolphin_save as ds
 
-# ------------------------------------------------------------------ impostazioni
+# ------------------------------------------------------------------ settings
 
 def config_dir():
     if os.name == 'nt':
@@ -44,7 +45,7 @@ def save_settings(key, data):
 
 
 def resource(*parts):
-    """Percorso di un file di dati, sia da sorgente sia dentro l'eseguibile PyInstaller."""
+    """Path of a data file, both from source and inside the PyInstaller executable."""
     base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, *parts)
 
@@ -63,7 +64,7 @@ def system_lang():
     return 'it' if (loc or '').lower().startswith('it') else 'en'
 
 
-# ------------------------------------------------------------------ tema
+# ------------------------------------------------------------------ theme
 
 LIGHT = dict(bg='#edf2f1', surface='#ffffff', sunk='#e2eae8', line='#c9d5d2', ink='#13201f', muted='#566866',
              accent='#a95a17', accent_soft='#f4e3d2', sea='#1d6a65', sea_soft='#d6ebe8',
@@ -102,7 +103,7 @@ def system_dark():
     return False
 
 
-# ------------------------------------------------------------------ testi comuni
+# ------------------------------------------------------------------ shared texts
 
 COMMON = {
     'it': {
@@ -191,10 +192,10 @@ class SaveApp(tk.Tk):
         self.slot = self.settings.get('slot')
         self.stamp = None
         self.info = None
-        self.state = {}          # memoria dell'app concreta fra due letture (es. valore precedente)
-        self.mem = None          # RAM di Dolphin, se il gioco gira
+        self.state = {}          # the concrete app's memory between two reads (e.g. previous value)
+        self.mem = None          # Dolphin's RAM, if the game is running
         self.mac_denied = False
-        self._sig = None         # firma dell'ultima schermata disegnata: si ridisegna solo se cambia
+        self._sig = None         # signature of the last screen drawn: redraw only when it changes
         self._wait = 0
         self._save_tick = 0
         self._style()
@@ -207,8 +208,8 @@ class SaveApp(tk.Tk):
         self.after(300, self._tick)
 
     def _hidden_toggle(self):
-        """Linux: la finestra di Tk nasconde le cartelle con il punto (es. ~/.var di Flatpak).
-        Mostra il pulsante "file nascosti", spento all'inizio."""
+        """Linux: Tk's file dialog hides dot folders (e.g. Flatpak's ~/.var).
+        Shows the "hidden files" toggle, off at first."""
         if os.name == 'nt' or sys.platform == 'darwin':
             return
         try:
@@ -222,7 +223,7 @@ class SaveApp(tk.Tk):
             pass
 
     def _native_dialog(self, folder, start, title):
-        """Linux: finestra nativa del desktop (kdialog su KDE, zenity su GNOME e altri). None = non disponibile."""
+        """Linux: the desktop's native dialog (kdialog on KDE, zenity on GNOME and others). None = not available."""
         if os.name == 'nt' or sys.platform == 'darwin':
             return None
         kde = 'kde' in os.environ.get('XDG_CURRENT_DESKTOP', '').lower()
@@ -245,7 +246,7 @@ class SaveApp(tk.Tk):
                 res['out'] = None
         th = threading.Thread(target=run, daemon=True)
         th.start()
-        while th.is_alive():          # la finestra dell'app resta viva mentre il dialogo è aperto
+        while th.is_alive():          # keep the app window alive while the dialog is open
             self.update()
             time.sleep(0.03)
         return res.get('out')
@@ -258,13 +259,13 @@ class SaveApp(tk.Tk):
             return filedialog.askdirectory(parent=parent or self, initialdir=start, title=title)
         return filedialog.askopenfilename(parent=parent or self, initialdir=start, title=title)
 
-    # ---- testi
+    # ---- texts
     def t(self, key, *args):
         s = self.TEXT.get(self.lang, {}).get(key) or COMMON[self.lang].get(key) or \
             self.TEXT['en'].get(key) or COMMON['en'].get(key, key)
         return s % args if args else s
 
-    # ---- stile
+    # ---- style
     def _style(self):
         C = self.C
         self.configure(bg=C['bg'])
@@ -324,10 +325,10 @@ class SaveApp(tk.Tk):
                      bordercolor=C['bg'], lightcolor=C['line'], darkcolor=C['line'], gripcount=0)
         st.map('Vertical.TScrollbar', background=[('active', C['muted'])])
 
-    # ---- struttura fissa
+    # ---- fixed layout
     def _build(self):
         self.title(self.TITLE[self.lang])
-        try:                                     # icona della finestra, se l'app ne ha una (icon.png)
+        try:                                     # window icon, if the app has one (icon.png)
             self._icon = tk.PhotoImage(file=resource('icon.png'))
             self.iconphoto(True, self._icon)
         except (tk.TclError, OSError):
@@ -372,7 +373,7 @@ class SaveApp(tk.Tk):
             self.state = {}
             self.refresh(force=True)
 
-    # ---- scelta del salvataggio
+    # ---- choosing the save
     def start(self):
         self._try_attach()
         if self.mem:
@@ -496,7 +497,7 @@ class SaveApp(tk.Tk):
         ttk.Button(row, text=self.t('change'), style='Accent.TButton', command=self.choose_folder).pack(side='left')
         ttk.Button(row, text=self.t('file'), command=self.choose_file).pack(side='left', padx=8)
 
-    # ---- lettura e aggiornamento
+    # ---- reading and refreshing
     def _stat(self):
         try:
             s = os.stat(self.path)
@@ -505,7 +506,7 @@ class SaveApp(tk.Tk):
             return None
 
     def _tick(self):
-        """Ogni 250 ms: RAM di Dolphin se il gioco gira, altrimenti il salvataggio."""
+        """Every 250 ms: Dolphin's RAM if the game is running, otherwise the save."""
         try:
             if self.mem and not self.mem.alive():
                 self.mem.close()
@@ -634,13 +635,13 @@ class SaveApp(tk.Tk):
     def flash(self, msg):
         self.note.configure(text=msg, foreground=self.C['bad'])
 
-    # ---- aiuti per l'app concreta
+    # ---- helpers for the concrete app
     def clear_body(self):
         for w in self.body.winfo_children():
             w.destroy()
 
     def card(self, parent, pad=16):
-        """Scheda con bordo sottile. pad = margine interno."""
+        """Card with a thin border. pad = inner margin."""
         C = self.C
         return tk.Frame(parent, bg=C['surface'], highlightthickness=1, highlightbackground=C['line'],
                         highlightcolor=C['line'], padx=pad, pady=pad)
@@ -652,7 +653,7 @@ class SaveApp(tk.Tk):
         return tk.Label(parent, text=text, fg=fg, bg=bg, font=self.F['badge'], padx=8, pady=2)
 
     def scroll_area(self, parent, card=False):
-        """Area che scorre in verticale (card=True: sfondo da scheda); restituisce il frame interno."""
+        """Vertically scrolling area (card=True: card background); returns the inner frame."""
         C = self.C
         st = {'style': 'Card.TFrame', 'borderwidth': 0} if card else {}
         outer = ttk.Frame(parent, **st)
@@ -689,13 +690,13 @@ class SaveApp(tk.Tk):
         outer.pack(fill='both', expand=True)
         return inner
 
-    # ---- da implementare nell'app concreta
+    # ---- to implement in the concrete app
     def from_save(self, block, ctx):
-        """blocco del personaggio nel salvataggio -> modello (dict confrontabile)"""
+        """character block in the save -> model (comparable dict)"""
         raise NotImplementedError
 
     def from_live(self, mem):
-        """RAM di Dolphin -> modello, oppure None se il personaggio non è ancora caricato"""
+        """Dolphin's RAM -> model, or None if the character is not loaded yet"""
         raise NotImplementedError
 
     def render(self, parent, model, ctx):

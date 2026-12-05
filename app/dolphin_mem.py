@@ -1,24 +1,24 @@
-"""Lettura dal vivo della RAM emulata di Dolphin (MEM1 e MEM2 del Wii), sola lettura.
+"""Live, read-only access to Dolphin's emulated RAM (the Wii's MEM1 and MEM2).
 
-Modulo condiviso fra le app (arredi, corone): stessa copia in ogni progetto.
+Module shared by the MH Tri tools (furnishings, crowns): the same copy in every project.
 
-  Linux   Dolphin tiene la RAM in un file di memoria condivisa (/dev/shm/dolphin-emu.*), già cancellato
-          dal disco ma aperto: lo leggo da /proc/<pid>/fd. Va bene anche con Flatpak. Nessun permesso speciale.
-  Windows ReadProcessMemory sul processo di Dolphin (come Dolphin Memory Engine). Nessun permesso speciale.
-  macOS   task_for_pid + mach_vm_read: il sistema lo concede solo a root (avvio con sudo).
+  Linux   Dolphin keeps the RAM in a shared memory file (/dev/shm/dolphin-emu.*), already deleted from
+          disk but still open: it is read through /proc/<pid>/fd. Works with Flatpak too. No special permission.
+  Windows ReadProcessMemory on the Dolphin process (like Dolphin Memory Engine). No special permission.
+  macOS   task_for_pid + mach_vm_read: the system only allows it for root (run with sudo).
 
-MEM1 si riconosce dall'id del disco all'indirizzo 0x80000000 (es. RMHP08). MEM2 nello spazio di Dolphin
-sta 0x10000000 dopo MEM1; se non c'è, cerco la regione da 64 MiB.
+MEM1 is recognised by the disc id at address 0x80000000 (e.g. RMHP08). In Dolphin's address space MEM2
+sits 0x10000000 after MEM1; if it isn't there, the 64 MiB region is searched.
 """
 import os, struct, sys
 
 MEM1_SIZE, MEM2_SIZE = 0x01800000, 0x04000000
-MEM1_REGION = 0x02000000          # Dolphin riserva 32 MiB per MEM1
+MEM1_REGION = 0x02000000          # Dolphin reserves 32 MiB for MEM1
 GAMES = {b'RMHP08': 'eu', b'RMHE08': 'us', b'RMHJ08': 'jp'}
 
 
 class Mem:
-    """Interfaccia comune: read(addr, n) con indirizzi del Wii (0x80000000 MEM1, 0x90000000 MEM2)."""
+    """Common interface: read(addr, n) with Wii addresses (0x80000000 MEM1, 0x90000000 MEM2)."""
     game = None
     region = None
     how = ''
@@ -40,7 +40,7 @@ class Mem:
         return struct.unpack('>I', self.read(a, 4))[0]
 
     def running(self):
-        """il processo di Dolphin esiste ancora (ridefinito dove serve)"""
+        """the Dolphin process still exists (overridden where needed)"""
         return True
 
     def alive(self):
@@ -77,10 +77,10 @@ class LinuxMem(Mem):
         return b
 
     def running(self):
-        # il file della memoria resta leggibile finché lo teniamo aperto, anche dopo la chiusura di
-        # Dolphin: senza questo controllo l'app continuerebbe a mostrare l'ultima RAM come "dal vivo"
-        # Inoltre Dolphin, quando fermi il gioco ma resta aperto, chiude quel file e ne crea uno nuovo al
-        # prossimo avvio: si controlla che tenga ancora aperto proprio il nostro (stesso inode).
+        # The memory file stays readable as long as we keep it open, even after Dolphin exits: without
+        # this check the app would keep showing the last RAM as "live".
+        # Also, when you stop the game but keep Dolphin open, Dolphin closes that file and creates a new
+        # one at the next start: check that it still holds exactly ours (same inode).
         try:
             with open('/proc/%d/comm' % self.pid) as f:
                 if 'dolphin' not in f.read().lower():
@@ -135,7 +135,7 @@ def _linux_attach():
                 break
         if not shm:
             continue
-        # offset di MEM2 nel file: la mappatura da 64 MiB di quel file in /proc/<pid>/maps
+        # MEM2 offset in the file: the 64 MiB mapping of that file in /proc/<pid>/maps
         mem2 = None
         try:
             with open('/proc/%d/maps' % pid) as f:
@@ -161,7 +161,7 @@ def _linux_attach():
 
 
 def _pick_mem2(m, mem1, candidates):
-    """MEM2 di Dolphin sta 0x10000000 dopo MEM1 (vista fisica); altrimenti la prima regione da 64 MiB leggibile."""
+    """Dolphin's MEM2 sits 0x10000000 after MEM1 (physical view); otherwise the first readable 64 MiB region."""
     for b in [mem1 + 0x10000000] + [c for c in candidates if c != mem1 + 0x10000000]:
         m.base[2] = b
         try:
@@ -281,7 +281,7 @@ def _mac_attach():
     if not pids:
         return None
     try:
-        me = ctypes.c_uint.in_dll(libc, 'mach_task_self_').value     # mach_task_self() è una macro
+        me = ctypes.c_uint.in_dll(libc, 'mach_task_self_').value     # mach_task_self() is a macro
     except ValueError:
         me = libc.mach_task_self()
     kr_t, task_t = ctypes.c_int, ctypes.c_uint
@@ -350,7 +350,7 @@ def _mac_attach():
 
 
 def attach():
-    """Dolphin con MH Tri avviato -> Mem; altrimenti None. PermissionError se il sistema nega l'accesso (macOS)."""
+    """Dolphin running MH Tri -> Mem; otherwise None. PermissionError if the system denies access (macOS)."""
     if os.name == 'nt':
         return _win_attach()
     if sys.platform == 'darwin':
