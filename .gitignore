@@ -1,0 +1,10 @@
+__pycache__/
+app/build/
+app/dist/
+# non pubblicati: codice del gioco disassemblato e appunti legati a una partita
+data/nora.asm
+data/tabella-oggi.txt
+# strumenti locali che dipendono da file di questo PC (salvataggio, file di gioco estratti)
+corone.py
+rso_ran.py
+dol2elf.py
