@@ -1,5 +1,5 @@
-# App con finestra (app/): .exe per Windows e .AppImage per Linux, x86-64 e ARM64.
-# Si avvia a mano (Actions > Run workflow) o con un tag v*: in quel caso allega i file alla release.
+# The app (app/): .exe for Windows and .AppImage for Linux, x86-64 and ARM64.
+# Run it by hand (Actions > Run workflow) or push a v* tag: then the files are attached to the release.
 name: build-app
 
 on:
@@ -18,7 +18,7 @@ jobs:
         include:
           - { os: windows-latest,   arch: x64 }
           - { os: windows-11-arm,   arch: arm64 }
-          - { os: ubuntu-22.04,     arch: x64 }     # glibc 2.35: gira sulle distribuzioni dal 2022 in poi
+          - { os: ubuntu-22.04,     arch: x64 }     # glibc 2.35: runs on distributions from 2022 on
           - { os: ubuntu-22.04-arm, arch: arm64 }
     runs-on: ${{ matrix.os }}
     defaults:
@@ -30,10 +30,10 @@ jobs:
         with:
           python-version: '3.12'
           architecture: ${{ matrix.arch }}
-      - name: Tk e file per AppImage (Linux)
+      - name: Tk and file for AppImage (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y tk-dev file
-      - name: Controllo tkinter
+      - name: Check tkinter
         run: python -c "import tkinter, sys; print(sys.version, tkinter.TkVersion)"
       - name: PyInstaller
         run: python -m pip install pyinstaller

@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Crea l'eseguibile per il sistema e l'architettura su cui gira (PyInstaller).
+"""Builds the executable for the system and architecture it runs on (PyInstaller).
 
   python -m pip install pyinstaller
   python build.py      Windows ->  dist/MHTri-crowns-windows-<arch>.exe
-                       Linux   ->  dist/MHTri-crowns-linux-<arch>.AppImage   (scarica appimagetool se manca)
-                       macOS   ->  dist/MHTri-crowns-macos-<arch>.zip        (non distribuito, non provato)
+                       Linux   ->  dist/MHTri-crowns-linux-<arch>.AppImage   (downloads appimagetool if missing)
+                       macOS   ->  dist/MHTri-crowns-macos-<arch>.zip        (not distributed, not tested)
 
-PyInstaller non compila per altri sistemi: si lancia su ognuno, oppure si usa il workflow
-.github/workflows/build-app.yml che lo fa da solo per Windows e Linux, x86-64 e ARM64.
+PyInstaller does not cross-compile: run it on each system, or use the workflow
+.github/workflows/build-app.yml, which does it for Windows and Linux, x86-64 and ARM64.
 """
 import os, platform, shutil, stat, subprocess, sys, urllib.request
 
 NAME = 'MHTri-crowns'
 ENTRY = 'crowns_app.py'
-TITLE = 'Corone di Tri'
-COMMENT = 'Monster Hunter Tri: quante quest abbandonare per una corona d\'oro'
-DATA = [os.path.join('..', 'data', 'mh3_pal.json'), 'icon.png']   # file inclusi accanto all'eseguibile
+TITLE = 'Tri Crowns'
+COMMENT = 'Monster Hunter Tri: how many quests to abandon for a gold crown'
+DATA = [os.path.join('..', 'data', 'mh3_pal.json'), 'icon.png']   # files bundled next to the executable
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL_URL = 'https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-%s.AppImage'
 
@@ -43,7 +43,7 @@ def pyinstaller(name, onefile):
 
 
 def appimagetool():
-    """appimagetool dal PATH, da $APPIMAGETOOL o scaricato in build/"""
+    """appimagetool from PATH, from $APPIMAGETOOL or downloaded into build/"""
     tool = os.environ.get('APPIMAGETOOL') or shutil.which('appimagetool')
     if tool:
         return tool
@@ -51,14 +51,14 @@ def appimagetool():
     tool = os.path.join(HERE, 'build', 'appimagetool-%s.AppImage' % m)
     if not os.path.exists(tool):
         os.makedirs(os.path.dirname(tool), exist_ok=True)
-        print('scarico', TOOL_URL % m)
+        print('downloading', TOOL_URL % m)
         urllib.request.urlretrieve(TOOL_URL % m, tool)
         os.chmod(tool, os.stat(tool).st_mode | stat.S_IEXEC)
     return tool
 
 
 def appimage(name):
-    """PyInstaller in cartella -> AppDir -> .AppImage"""
+    """PyInstaller one-folder build -> AppDir -> .AppImage"""
     pyinstaller(name, onefile=False)
     appdir = os.path.join('build', name + '.AppDir')
     shutil.rmtree(appdir, ignore_errors=True)
@@ -84,14 +84,14 @@ def appimage(name):
 def main():
     os.chdir(HERE)
     name = tag()
-    if sys.platform == 'darwin':          # .app (cartella) zippato
+    if sys.platform == 'darwin':          # zipped .app bundle
         pyinstaller(name, onefile=False)
         shutil.make_archive(os.path.join('dist', name), 'zip', 'dist', name + '.app')
     elif sys.platform == 'win32':
         pyinstaller(name, onefile=True)
     else:
         appimage(name)
-    print('fatto:', os.path.join(HERE, 'dist'))
+    print('done:', os.path.join(HERE, 'dist'))
 
 
 if __name__ == '__main__':

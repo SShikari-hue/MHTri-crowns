@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Corone di MH Tri: per ogni mostro, quanti abbandoni mancano alla corona d'oro e d'oro piccola.
+"""MHTri crowns: for each monster, how many abandons are left before the gold and mini gold crown.
 
-Legge il canale 2 del generatore dal salvataggio di Dolphin e si aggiorna a ogni salvataggio.
+Reads channel 2 of the generator live from Dolphin's RAM, or from the save when the game isn't running.
+The calculation is in crowns_core.py, shared with the command-line version.
 """
 import json, os, tkinter as tk
 from tkinter import ttk
@@ -77,7 +78,7 @@ class CoroneApp(ui_kit.SaveApp):
     MIN_SIZE = (760, 560)
 
     def __init__(self):
-        # le versioni precedenti salvavano le impostazioni in corone.json: si spostano in crowns.json
+        # earlier versions stored the settings in corone.json: move them to crowns.json
         old, new = (os.path.join(ui_kit.config_dir(), n + '.json') for n in ('corone', self.KEY))
         if os.path.exists(old) and not os.path.exists(new):
             try:
@@ -125,7 +126,7 @@ class CoroneApp(ui_kit.SaveApp):
                 msg, fg = self.t('delta', d, d // 2), C['sea']
             ttk.Label(line, text=msg, font=self.F['bold'], foreground=fg).pack(anchor='w', pady=(4, 0))
 
-        # la variabile resta sull'oggetto: se venisse eliminata la casella apparirebbe in uno stato indefinito
+        # keep the variable on the object: if it were garbage collected the checkbox would look undefined
         self._om_var = var = tk.BooleanVar(self, value=bool(self.settings.get('only_missing')))
         ttk.Checkbutton(parent, text=self.t('only_missing'), variable=var,
                         command=lambda: self.set_only_missing(var.get())).pack(anchor='w', pady=(0, 8))
@@ -154,7 +155,7 @@ class CoroneApp(ui_kit.SaveApp):
         area.columnconfigure(0, weight=2, uniform='c')
         area.columnconfigure(1, weight=5, uniform='c')
         regions = self.t('regions')
-        # una riga per corona, dalla più vicina alla più lontana (il 2° bersaglio conta come più lontano)
+        # one row per crown, nearest to farthest (a 2nd target counts as farther)
         rows = cc.timeline(s, self.D)
         if self.settings.get('only_missing'):
             rows = cc.missing(rows, model.get('rec') or {}, self.D)
@@ -162,7 +163,7 @@ class CoroneApp(ui_kit.SaveApp):
             ttk.Label(area, text=self.t('all_have'), style='Card.TLabel', wraplength=600, justify='left',
                       padding=(16, 12)).grid(row=0, column=0, columnspan=2, sticky='w')
         for i, (monster, kind, b) in enumerate(rows):
-            # corona sicura alla prossima quest: riga in oro
+            # crown guaranteed at the next quest: gold row
             go = b['k'] == 0
             ink = {'fg': C['gold']} if go else {'fg': C['ink']}
             if i:
@@ -186,7 +187,7 @@ class CoroneApp(ui_kit.SaveApp):
             where = '  %s%s (%s)%s  ·  %d%%' % (
                 self.t('then') + ' ' if b['k'] else '', quest, regions.get(b['region'], b['region']),
                 '  ·  ' + self.t('second') if b['second'] else '', b['pct'])
-            if go:                       # su una seconda riga, sotto la scritta lunga
+            if go:                       # on a second line, under the long text
                 tk.Label(right, text=where.strip(), font=self.F['small'], bg=C['surface'], **ink).pack(
                     anchor='w', padx=(4, 0))
             else:

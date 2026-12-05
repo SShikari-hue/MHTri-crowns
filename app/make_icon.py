@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disegna l'icona dell'app (corona d'oro) -> icon.png (AppImage) e icon.ico (Windows). Serve Pillow."""
+"""Draws the app icon (a gold crown) -> icon.png (AppImage, window) and icon.ico (Windows). Needs Pillow."""
 import os
 from PIL import Image, ImageDraw
 
@@ -10,7 +10,7 @@ d = ImageDraw.Draw(img)
 d.rounded_rectangle((40, 40, S - 40, S - 40), radius=200, fill='#15201e')
 gold, dark = '#eac54f', '#a8851f'
 base_top, base_bot = 640, 760
-# punte della corona
+# crown points
 pts = [(220, base_top), (180, 330), (360, 500), (512, 250), (664, 500), (844, 330), (804, base_top)]
 d.polygon(pts, fill=gold)
 d.rectangle((220, base_top, 804, base_bot), fill=gold)
