@@ -107,6 +107,8 @@ def from_live(mem):
     if not 0x90000000 <= p < 0x94000000 - 0x6000:
         return None                      # title screen: the channel is still 16
     raw = mem.read(p + 3, 16).split(b'\0')[0]
+    if not raw:
+        return None                      # block still empty: no character loaded, the counter is not theirs yet
     return {'s': mem.u16(RING2[mem.region]), 'name': raw.decode('latin-1', 'replace'),
             'rec': records(mem.read(p + REC, 128))}
 
