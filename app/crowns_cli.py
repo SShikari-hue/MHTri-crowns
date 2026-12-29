@@ -207,7 +207,8 @@ def show(st, a, src, delta=None):
               (' (drop --missing to see the full list).' if a.missing else '.'))
     for monster, kind, b in rows:
         label = 'GOLD' if kind == 'gold' else 'MINI GOLD'
-        where = '%s (%s)%s  ·  %d%%' % (b['quest'], REGION_NAME.get(b['region'], b['region']),
+        where = '%s (%s%s)%s  ·  %d%%' % (b['quest'], REGION_NAME.get(b['region'], b['region']),
+                                         ' %d★' % b['star'] if b.get('star') else '',
                                          '  ·  2nd target' if b['second'] else '', b['pct'])
         if b['k'] == 0:
             print(INK('%-15s %-10s %s' % (monster, label, '0 abandons, you can do the quest'), GOLD))
@@ -234,8 +235,9 @@ def quest_detail(s, a):
             thr = thrs.get(r['monster'])
             t = tabs[r['svar']] if r['svar'] < len(tabs) else None
             draws = cc.seq(s, 2 * (a.max + 2) + 8)
-            print('\n%s (%s) - %s, target %d, intruders %d%%' % (
-                q['name'], REGION_NAME.get(q['region'], q['region']), r['monster'], ri + 1, q['intrude'][0]))
+            print('\n%s (%s %d★) - %s, target %d, intruders %d%%' % (
+                q['name'], REGION_NAME.get(q['region'], q['region']), q.get('star', 0), r['monster'], ri + 1,
+                q['intrude'][0]))
             for k in range(a.max + 1):
                 p = cc.size_pct(draws[2 * k + 2 * ri + 1], r['size'], t)
                 c = cc.crown(p, thr)
@@ -249,8 +251,8 @@ def full_table(s, a):
     D = data()
     tabs, thrs = D['size_tables'], D['thresholds']
     draws = cc.seq(s, 2 * (a.max + 2) + 8)
-    print('%-34s %-8s %-14s %4s %6s %6s %9s %9s' % ('quest', 'where', 'monster', 'now', 'gold', 'silver',
-                                                    'mini gold', 'intruders'))
+    print('%-34s %-8s %2s %-14s %4s %6s %6s %9s %9s' % ('quest', 'where', '★', 'monster', 'now', 'gold',
+                                                        'silver', 'mini gold', 'intruders'))
     for q in D['quests']:
         for ri, r in enumerate(q['rows']):
             thr = thrs.get(r['monster'])
@@ -266,8 +268,9 @@ def full_table(s, a):
                 continue
             f = lambda c: str(first[c]) if c in first else '-'
             now = cc.size_pct(draws[2 * ri + 1], r['size'], t)
-            print('%-34s %-8s %-14s %3d%% %6s %6s %9s %8d%%' % (
-                q['name'][:34], REGION_NAME.get(q['region'], q['region']), r['monster'], now, f('gold'),
+            print('%-34s %-8s %2s %-14s %3d%% %6s %6s %9s %8d%%' % (
+                q['name'][:34], REGION_NAME.get(q['region'], q['region']), q.get('star', ''), r['monster'], now,
+                f('gold'),
                 f('silver'), f('small'), q['intrude'][0]))
 
 

@@ -13,7 +13,7 @@ play; when the game isn't running it shows your last save.
    **Change folder…**: Dolphin's user folder, the `Wii` folder or the folder holding the `data00` files all work.
    If the folder has several saves, pick the one to use. **Choose file…** lets you point at the file directly.
 3. One row per crown, nearest first: the monster, how many abandons are left, the quest to start afterwards
-   (named in the app's language) and the size the monster will have. When 0 abandons are left the row turns
+   (named in the app's language, with its ★ level) and the size the monster will have. When 0 abandons are left the row turns
    gold: *0 abandons, you can do the quest*, the next quest you start is already the right one.
 4. With *Only crowns you don't have yet* ticked, crowns already in your size records disappear.
 

@@ -288,8 +288,9 @@ class CoroneApp(ui_kit.SaveApp):
                 ttk.Label(row, text='  ' + self.ab(b['k']), font=self.F['bold'], style='Card.TLabel').pack(
                     side='left')
             quest = b['quest_it'] if self.lang == 'it' else b['quest']
-            where = '  %s%s (%s)%s  ·  %d%%' % (
+            where = '  %s%s (%s%s)%s  ·  %d%%' % (
                 self.t('then') + ' ' if b['k'] else '', quest, regions.get(b['region'], b['region']),
+                ' %d★' % b['star'] if b.get('star') else '',
                 '  ·  ' + self.t('second') if b['second'] else '', b['pct'])
             if go:                       # on a second line, under the long text
                 tk.Label(right, text=where.strip(), font=self.F['small'], bg=C['surface'], **ink).pack(

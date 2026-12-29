@@ -132,7 +132,7 @@ def timeline(s, data, kmax=200):
 def plan(s, data, kmax=200, step=2):
     """For each monster: fewest abandons for the gold and mini gold crown, with the best quest.
 
-    Returns [{'monster', 'gold': best|None, 'small': best|None}], best = {'k', 'quest', 'region',
+    Returns [{'monster', 'gold': best|None, 'small': best|None}], best = {'k', 'quest', 'region', 'star',
     'second', 'intrude', 'pct'}; sorted by the monster with the nearest crown.
     """
     tabs, thrs = data['size_tables'], data['thresholds']
@@ -148,7 +148,7 @@ def plan(s, data, kmax=200, step=2):
                 for k in range(kmax + 1):
                     p = size_pct(draws[k * step + 2 * ri + 1], r['size'], t)
                     if crown(p, thr) == kind:
-                        cand = {'k': k, 'quest': q['name'], 'quest_it': q.get('name_it', q['name']), 'region': q['region'], 'second': ri > 0,
+                        cand = {'k': k, 'quest': q['name'], 'quest_it': q.get('name_it', q['name']), 'region': q['region'], 'star': q.get('star'), 'second': ri > 0,
                                 'intrude': q['intrude'][0], 'pct': p}
                         key = (r['monster'], kind)
                         rank = lambda c: (c['second'], c['k'], c['intrude'] > 0, c['quest'])

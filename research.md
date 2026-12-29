@@ -78,7 +78,8 @@ A second packet, kind 8 (`lobby_net_notice_recv`, USA 0x803774A8), does the same
 - In the online city (MH3SP) it's unclear whether the game saves by itself after a quest. The script reads
   whatever is in the save anyway.
 
-Data: `data/mh3_pal.json` (PAL quests, size tables from `em_data.rso`, thresholds from `com_data.rso`).
+Data: `data/mh3_pal.json` (PAL quests with their ★ level, the byte at +0x8A of each quest record in
+`quest0X_eng.bin`; size tables from `em_data.rso`, thresholds from `com_data.rso`).
 
 ## Portable version (`crowns_portable.py`)
 
