@@ -16,6 +16,10 @@ play; when the game isn't running it shows your last save.
    (named in the app's language, with its ★ level) and the size the monster will have. When 0 abandons are left the row turns
    gold: *0 abandons, you can do the quest*, the next quest you start is already the right one.
 4. With *Only crowns you don't have yet* ticked, crowns already in your size records disappear.
+5. **Compact** turns the app into a small always-on-top window to keep in a corner over Dolphin: only the next
+   crown, the abandons left in big type and the quest to start. The number flashes when an abandon is
+   registered, and the window turns gold at 0. ⤢ brings back the normal window; the app reopens the way you
+   left it.
 
 One abandon: a quest with a single monster and 0% intruders (e.g. *Big Game Hunting* in the village); wait for
 the base camp, then abandon. In live mode the count drops right away. Every target monster that spawns uses 2
@@ -78,6 +82,7 @@ On Linux: `chmod +x MHTri-crowns-linux-*.AppImage`, then double-click it (works 
     python crowns_portable.py             crowns from now on: abandons to go, quest to start, size
     python crowns_portable.py --watch     stays open and updates live while you play
     python crowns_portable.py --missing   only the crowns you don't have yet
+    python crowns_portable.py --watch --compact   only the next crown, in a few lines
 
 `--help` lists the other options (`--quest`, `--all`, `--find`, `--save`, `--seed`...).
 

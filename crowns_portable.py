@@ -8,6 +8,7 @@ and North American (RMHE08) versions. Only Python 3 is needed.
   python crowns_portable.py                 crowns from now on: abandons to go, quest to start, size
   python crowns_portable.py --watch         stays open and updates live while you play
   python crowns_portable.py --missing       only the crowns you don't have yet
+  python crowns_portable.py --watch --compact   only the next crown, in a few lines (a small terminal)
   python crowns_portable.py --quest mimic   full sequence for one quest
   python crowns_portable.py --all           table of every quest
   python crowns_portable.py --find          lists the saves found and which one is used
@@ -793,7 +794,41 @@ def nearest(rows):
     return '%s %s (%s)' % (monster, 'gold' if kind == 'gold' else 'mini gold', abandons(b['k']))
 
 
+def compact(st, a, src):
+    """the app's compact window: only the next crown"""
+    D = data()
+    rows = cc.timeline(st['s'], D, a.max)
+    if a.monster:
+        rows = [r for r in rows if a.monster.lower() in r[0].lower()]
+    if a.missing:
+        rows = cc.missing(rows, st.get('rec') or {}, D)
+    how = 'entered by hand' if st.get('manual') else 'live' if src.mem else 'from the save'
+    print(INK('● Tri Crowns · ' + how, GREEN if src.mem and not st.get('manual') else DIM) +
+          INK('   counter %d' % st['s'], DIM))
+    if not rows:
+        print('You already have every crown reachable from here.')
+        return
+    monster, kind, b = rows[0]
+    n = sum(1 for r in rows if r[2]['k'] == b['k'] and r[1] == kind and r[2]['second'] == b['second'])
+    label = 'GOLD' if kind == 'gold' else 'MINI GOLD'
+    where = '%s (%s%s)' % (b['quest'], REGION_NAME.get(b['region'], b['region']),
+                           ' %d★' % b['star'] if b.get('star') else '')
+    more = ' · or another of the %d' % n if n > 1 else ''
+    if b['k'] == 0:
+        print(INK('GO  start the quest now: %s' % where, GOLD))
+        print(INK('    %s %s %d%%%s' % (monster, label.lower(), b['pct'], more), GOLD))
+    else:
+        print(INK('%3d' % b['k'], GOLD) + '  %s  %s' % (INK(label + (' · %d monsters' % n if n > 1 else ''),
+                                                              GOLD if kind == 'gold' else SEA),
+                                                          INK(abandons(b['k']), BOLD)))
+        print('     then %s  ·  %s %d%%%s' % (where, monster, b['pct'], INK(more, DIM)))
+
+
 def show(st, a, src, delta=None):
+    if getattr(a, 'compact', False):
+        if delta:
+            print(INK(delta[0], delta[1]))
+        return compact(st, a, src)
     D = data()
     s = st['s']
     who = ('  ·  ' + st['name']) if st.get('name') else ''
@@ -936,9 +971,10 @@ def watch(a, src):
                     delta = (('Since you started: +%d draws (odd number: did an intruder show up?).' % d, GOLD)
                              if d % 2 else ('Since you started: +%d draws = %d abandons.' % (d, d // 2), SEA))
                 show(st, a, src, delta)
-                print(INK('\n' + ('Updates live: the count drops as soon as the quest loads, no need to save.'
-                                  if src.mem else 'Updates every time you save in game.') +
-                          '  Ctrl+C to quit.', DIM), flush=True)
+                if not a.compact:
+                    print(INK('\n' + ('Updates live: the count drops as soon as the quest loads, no need to save.'
+                                      if src.mem else 'Updates every time you save in game.') +
+                              '  Ctrl+C to quit.', DIM), flush=True)
         time.sleep(0.25 if src.mem else 1)
 
 
@@ -950,6 +986,7 @@ def main(argv=None):
             pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--watch', action='store_true', help='stay open and update live while you play')
+    ap.add_argument('--compact', action='store_true', help='only the next crown (like the app\'s compact window)')
     ap.add_argument('--missing', action='store_true', help='only the crowns you don\'t have yet')
     ap.add_argument('--monster', help='only this monster (English name, or part of it)')
     ap.add_argument('--quest', help='full sequence for the quests whose name contains this')
