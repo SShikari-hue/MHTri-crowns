@@ -13,7 +13,7 @@ verified on the PAL `main.dol` extracted from the disc.
 | Channel 2 is used only by monster spawns (4 calls in the whole game) | `enemy_control.cpp:1160,1488` | 0x80142C68/84, 0x801437B4/D0 |
 | Each target monster: 1st draw = level, 2nd = size | `enemy_control.cpp:1155`, `quest_entry.cpp:2393,2494` | |
 | Size: `pick = v % sum_of_weights` → band; `pct = min + next(v) % (max-min+1)` | `enemy_control.cpp:1052` | 0x80142880 |
-| Online: whoever joins a group receives the other player's channels 2 and 3 | `em020_prog.cpp:4297,4606` | |
+| Online: whoever joins a group receives the host's channels 2 and 3 (see below) | `em020_prog.cpp:4271,4580,4598` | |
 
 Consequences:
 - **The size is decided by the save.** If you reload the same save and go to the same quest, the monster always
@@ -39,11 +39,28 @@ RAM live (or the save, when the game isn't running) and shows the same list as t
 5. By hand: Dolphin → *View → Memory*, read the u16 at **0x8065AA7C** and use `--seed`.
 
 Rules:
-- **Play alone.** In a group the host's channel 2 is used.
+- **In a group the host's channel 2 is used**, and joining copies it into yours (next section).
 - Don't use quests with intruders for abandons: playing solo, an intruder already present at the start uses 2
   extra draws.
 - Quests with 2 targets use 4 draws.
 - Abandons always move the counter by an even step, so some positions in the cycle can't be reached. The script accounts for it.
+
+## Joining another player's quest: you take the host's counter
+
+When a hunter joins the group of a quest in the online city, the host sends them a "member join" packet (kind 17,
+`sendMemberJoinNotice`, USA 0x80378184, called from `net_session_close.cpp:302`). It carries the host's
+channels 2 and 3, and the joining game writes them over its own (`lobby_net_join_notice_recv`, USA 0x80378230).
+A second packet, kind 8 (`lobby_net_notice_recv`, USA 0x803774A8), does the same. So:
+
+- **It happens as soon as you join**, before anyone departs: you don't need to start the quest.
+- **You keep the host's value afterwards.** It is your channel 2 now: leaving the group doesn't restore the old
+  one, and saving writes it into your save.
+- **It is a shortcut.** If a friend's counter is closer to the crown you want (for example 2 abandons to go where
+  you have 4), join one of their quests and you are at 2 at once. The app shows your counter ("Your counter")
+  so you can tell each other the numbers, and *Host's counter…* (`--host N` on the command line) previews the
+  crowns you would get with someone else's value.
+- Observed in game by the author (MH3SP server, December 2026): with 4 abandons to go and a friend at 2, joining
+  their quest set the count to 2 without entering the quest.
 
 ## In-game verification
 

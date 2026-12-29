@@ -30,6 +30,15 @@ def distance(a, b, limit=6000):
     return None
 
 
+def counter(text):
+    """a channel 2 value typed by hand -> int, None if it is outside 1..65362 (the generator's values)"""
+    try:
+        v = int(str(text).strip())
+    except ValueError:
+        return None
+    return v if 0 < v < MOD else None
+
+
 def size_pct(v, size, table):
     if not table:
         return size

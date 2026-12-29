@@ -11,6 +11,8 @@ and North American (RMHE08) versions. Only Python 3 is needed.
   python crowns_portable.py --quest mimic   full sequence for one quest
   python crowns_portable.py --all           table of every quest
   python crowns_portable.py --find          lists the saves found and which one is used
+  python crowns_portable.py --host 51242    preview with another player's counter (the number their tool
+                                            shows as "Your counter"): joining their quest copies it into yours
   python crowns_portable.py --seed 12345    uses a value read by hand (Dolphin: View > Memory, u16 at
                                             0x8065AA7C on the European version, 0x806585FC on the American one)
 
@@ -36,8 +38,11 @@ WHAT = ['Pick the monster and the crown. The number is how many quests to abando
         'quest shown and the monster will have that size.',
         'One abandon: start a quest with a single monster and 0% intruders (e.g. Big Game Hunting in the '
         'village), wait for the base camp and abandon.',
-        'Play alone: in a group the host\'s counter is used. Big and mini gold only exist in City quests '
-        '4 stars and up.']
+        'In a group the host\'s counter is used: as soon as you join their quest the game copies it into '
+        'yours, and you keep it afterwards. You can use this to jump to a counter closer to a crown. Big and '
+        'mini gold only exist in City quests 4 stars and up.']
+JUMP = ('The counter jumped. If you just joined another player\'s quest, you now have the host\'s counter; '
+        'otherwise you loaded another save.')
 
 
 def data():
@@ -163,11 +168,20 @@ def abandons(k):
     return '1 abandon' if k == 1 else '%d abandons' % k
 
 
+def nearest(rows):
+    if not rows:
+        return '-'
+    monster, kind, b = rows[0]
+    return '%s %s (%s)' % (monster, 'gold' if kind == 'gold' else 'mini gold', abandons(b['k']))
+
+
 def show(st, a, src, delta=None):
     D = data()
     s = st['s']
     who = ('  ·  ' + st['name']) if st.get('name') else ''
     print(INK('● ' + st['source'], GREEN if src.mem else DIM) + who)
+    print(INK('Your counter: %d' % s, BOLD) +
+          INK('   tell it to whoever joins your quests: when they join, their game copies yours.', DIM))
     for n in src.notes(st):
         print(INK(wrap(n), RED if 'Warning' in n else DIM))
     print()
@@ -176,11 +190,17 @@ def show(st, a, src, delta=None):
         print(INK(delta[0], delta[1]))
     print()
 
-    rows = cc.timeline(s, D, a.max)
-    if a.monster:
-        rows = [r for r in rows if a.monster.lower() in r[0].lower()]
-    if a.missing:
-        rows = cc.missing(rows, st.get('rec') or {}, D)
+    def crowns(v):
+        r = cc.timeline(v, D, a.max)
+        if a.monster:
+            r = [x for x in r if a.monster.lower() in x[0].lower()]
+        return cc.missing(r, st.get('rec') or {}, D) if a.missing else r
+    host = getattr(a, 'host_v', None)
+    rows = crowns(s if host is None else host)
+    if host is not None:
+        print(INK('Preview with the host\'s counter %d. Join their quest to take it.' % host, GOLD))
+        print('Nearest crown: you %s, the host %s.' % (nearest(crowns(s)), nearest(rows)))
+        print()
     print(INK('%-15s %-10s %s' % ('MONSTER', 'CROWN', 'ABANDONS TO GO'), DIM))
     if not rows:
         print('You already have every crown reachable from here' +
@@ -283,9 +303,13 @@ def watch(a, src):
             else:
                 d = cc.distance(base, st['s']) if base is not None else 0
                 delta = None
-                if base is None or d is None or d > 400:
+                if getattr(a, 'host_v', None) == st['s']:   # joined the host's quest
+                    a.host_v = None
+                    delta = ('You took the host\'s counter (%d): the list below is now yours.' % st['s'], GREEN)
+                    base = st['s']
+                elif base is None or d is None or d > 400:
                     if base is not None:
-                        delta = ('State jump: did you load another save or join another player\'s city?', RED)
+                        delta = (JUMP, RED)
                     base = st['s']
                 elif d:
                     delta = (('Since you started: +%d draws (odd number: did an intruder show up?).' % d, GOLD)
@@ -315,9 +339,16 @@ def main(argv=None):
     ap.add_argument('--slot', type=int, choices=(0, 1, 2), help='character in the save file')
     ap.add_argument('--no-live', action='store_true', help='ignore the running game, use the save')
     ap.add_argument('--seed', type=int, help='channel 2 value read by hand')
+    ap.add_argument('--host', metavar='N', help='preview with another player\'s counter (1-65362): '
+                    'joining their quest copies it into yours')
     ap.add_argument('--diff', nargs=2, type=int, metavar=('A', 'B'), help='draws between two values')
     ap.add_argument('--max', type=int, default=200, help='how many abandons to look ahead (default 200)')
     a = ap.parse_args(argv)
+    a.host_v = None
+    if a.host is not None:
+        a.host_v = cc.counter(a.host)
+        if a.host_v is None:
+            sys.exit('--host: type a number from 1 to 65362.')
 
     if a.diff:
         d = cc.distance(*a.diff)

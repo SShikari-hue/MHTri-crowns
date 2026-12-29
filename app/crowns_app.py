@@ -25,14 +25,29 @@ TEXT = {
         'delta': 'Da quando hai aperto l\'app: +%d estrazioni = %d abbandoni.',
         'delta_odd': 'Da quando hai aperto l\'app: +%d estrazioni (numero dispari: è comparso un intruso?).',
         'auto_live': 'Si aggiorna dal vivo: il conto scende appena la quest si carica, senza salvare.',
-        'jump': 'Salto di stato: hai caricato un altro salvataggio o sei entrato nella città di un altro giocatore?',
+        'jump': 'Il contatore è saltato. Se sei appena entrato nella quest di un altro giocatore, adesso hai il '
+                'contatore dell\'host; altrimenti hai caricato un altro salvataggio.',
+        'took_host': 'Hai preso il contatore dell\'host (%d): l\'elenco qui sotto ora è il tuo.',
+        'mine': 'Il tuo contatore: %d',
+        'mine_tip': 'Comunicalo a chi entra nelle tue quest: entrando, il loro gioco copia il tuo.',
+        'host_btn': 'Contatore dell\'host…',
+        'host_title': 'Contatore dell\'host',
+        'host_body': 'Quando entri nella quest di un altro giocatore, il gioco copia il suo contatore nel tuo, '
+                     'subito, anche se poi non parti. Scrivi il numero che mostra la sua app ("Il tuo contatore") '
+                     'per vedere le corone che avresti prendendolo.',
+        'host_bad': 'Scrivi un numero da 1 a 65362.',
+        'host_view': 'Anteprima col contatore dell\'host %d. Entra nella sua quest per prenderlo.',
+        'host_cmp': 'Corona più vicina: tu %s, l\'host %s.',
+        'host_back': 'Torna al mio',
+        'ok': 'Mostra', 'cancel2': 'Annulla',
         'what': 'Cosa fare',
         'h1': 'Scegli il mostro e la corona. Il numero è quante quest devi abbandonare prima: poi avvia la '
               'quest indicata e il mostro avrà quella taglia.',
         'h2': 'Un abbandono: avvia una quest con un solo mostro e intrusi 0% (es. Big Game Hunting al villaggio), '
               'aspetta di essere al campo base e abbandona.',
-        'h3': 'Gioca da solo: in gruppo vale il contatore di chi ospita. Oro grande e piccola esistono solo '
-              'nelle quest di città 4★ e oltre.',
+        'h3': 'In gruppo vale il contatore di chi ospita: appena entri nella sua quest il gioco lo copia nel '
+              'tuo, e lo tieni anche dopo. Puoi usarlo per saltare a un contatore più vicino alla corona. Oro '
+              'grande e piccola esistono solo nelle quest di città 4★ e oltre.',
         'regions': {'Villaggio': 'Villaggio', 'Città': 'Città', 'Arena': 'Arena'},
     },
     'en': {
@@ -49,14 +64,29 @@ TEXT = {
         'delta': 'Since you opened the app: +%d draws = %d abandons.',
         'delta_odd': 'Since you opened the app: +%d draws (odd number: did an intruder show up?).',
         'auto_live': 'Updates live: the count drops as soon as the quest loads, no need to save.',
-        'jump': 'State jump: did you load another save or join another player\'s city?',
+        'jump': 'The counter jumped. If you just joined another player\'s quest, you now have the host\'s '
+                'counter; otherwise you loaded another save.',
+        'took_host': 'You took the host\'s counter (%d): the list below is now yours.',
+        'mine': 'Your counter: %d',
+        'mine_tip': 'Tell it to whoever joins your quests: when they join, their game copies yours.',
+        'host_btn': 'Host\'s counter…',
+        'host_title': 'Host\'s counter',
+        'host_body': 'When you join another player\'s quest, the game copies their counter into yours, right '
+                     'away, even if you never depart. Type the number their app shows ("Your counter") to see '
+                     'the crowns you would get by taking it.',
+        'host_bad': 'Type a number from 1 to 65362.',
+        'host_view': 'Preview with the host\'s counter %d. Join their quest to take it.',
+        'host_cmp': 'Nearest crown: you %s, the host %s.',
+        'host_back': 'Back to mine',
+        'ok': 'Show', 'cancel2': 'Cancel',
         'what': 'What to do',
         'h1': 'Pick the monster and the crown. The number is how many quests to abandon first: then start the '
               'quest shown and the monster will have that size.',
         'h2': 'One abandon: start a quest with a single monster and 0% intruders (e.g. Big Game Hunting in the '
               'village), wait for the base camp and abandon.',
-        'h3': 'Play alone: in a group the host\'s counter is used. Big and mini gold only exist in City quests '
-              '4★ and up.',
+        'h3': 'In a group the host\'s counter is used: as soon as you join their quest the game copies it into '
+              'yours, and you keep it afterwards. You can use this to jump to a counter closer to a crown. Big '
+              'and mini gold only exist in City quests 4★ and up.',
         'regions': {'Villaggio': 'Village', 'Città': 'City', 'Arena': 'Arena'},
     },
 }
@@ -103,6 +133,52 @@ class CoroneApp(ui_kit.SaveApp):
         self._sig = None
         self.refresh(force=True)
 
+    def set_host(self, v):
+        self.state['host'] = v
+        self._sig = None
+        self.refresh(force=True)
+        if self.mem:                     # live: the next tick redraws
+            self._sig = None
+
+    def host_dialog(self):
+        C = self.C
+        w = tk.Toplevel(self, bg=C['bg'])
+        w.title(self.t('host_title'))
+        w.transient(self)
+        f = ttk.Frame(w, padding=18)
+        f.pack(fill='both', expand=True)
+        ttk.Label(f, text=self.t('host_title'), font=self.F['h2']).pack(anchor='w')
+        ttk.Label(f, text=self.t('host_body'), wraplength=460, justify='left').pack(anchor='w', pady=(6, 10))
+        var = tk.StringVar(w, value=str(self.state.get('host') or ''))
+        ent = ttk.Entry(f, textvariable=var, width=12)
+        ent.pack(anchor='w')
+        err = ttk.Label(f, text='', foreground=C['bad'], wraplength=460)
+        err.pack(anchor='w', pady=(6, 0))
+
+        def ok(_=None):
+            v = cc.counter(var.get())
+            if v is None:
+                err.configure(text=self.t('host_bad'))
+                return
+            w.destroy()
+            self.set_host(v)
+        btns = ttk.Frame(f)
+        btns.pack(fill='x', pady=(12, 0))
+        ttk.Button(btns, text=self.t('cancel2'), command=w.destroy).pack(side='right')
+        ttk.Button(btns, text=self.t('ok'), style='Accent.TButton', command=ok).pack(side='right', padx=8)
+        w.bind('<Return>', ok)
+        w.bind('<Escape>', lambda e: w.destroy())
+        w.update_idletasks()
+        w.geometry('+%d+%d' % (self.winfo_rootx() + 40, self.winfo_rooty() + 60))
+        ent.focus_set()
+        w.grab_set()
+
+    def nearest(self, rows):
+        if not rows:
+            return self.t('none')
+        monster, kind, b = rows[0]
+        return '%s %s (%s)' % (monster, self.t(kind).lower(), self.ab(b['k']))
+
     def render(self, parent, model, ctx):
         C = self.C
         s = model['s']
@@ -112,13 +188,31 @@ class CoroneApp(ui_kit.SaveApp):
             self.state['base'] = base = s
         else:
             jumped = False
+        host = self.state.get('host')
+        took = False
+        if host is not None and host == s:      # joined the host's quest: the preview has become the real thing
+            took = True
+            self.state['host'] = host = None
+            self.state['took'] = s
+            self.state['base'] = base = s
+        elif self.state.get('took') not in (None, s):
+            self.state['took'] = None
+        took = self.state.get('took') == s
+
+        top = ttk.Frame(parent)
+        top.pack(fill='x', pady=(0, 6))
+        ttk.Button(top, text=self.t('host_btn'), command=self.host_dialog).pack(side='right')
+        ttk.Label(top, text=self.t('mine', s), font=self.F['bold']).pack(side='left')
+        ttk.Label(top, text='   ' + self.t('mine_tip'), style='Muted.TLabel').pack(side='left')
 
         line = ttk.Frame(parent)
         line.pack(fill='x', pady=(0, 8))
         ttk.Label(line, text=self.t('how'), style='Muted.TLabel', wraplength=760, justify='left').pack(anchor='w')
         d = cc.distance(base, s)
-        if jumped or d:
-            if jumped:
+        if jumped or d or took:
+            if took:
+                msg, fg = self.t('took_host', s), C['ok']
+            elif jumped:
                 msg, fg = self.t('jump'), C['bad']
             elif d % 2:
                 msg, fg = self.t('delta_odd', d), C['accent']
@@ -156,9 +250,19 @@ class CoroneApp(ui_kit.SaveApp):
         area.columnconfigure(1, weight=5, uniform='c')
         regions = self.t('regions')
         # one row per crown, nearest to farthest (a 2nd target counts as farther)
-        rows = cc.timeline(s, self.D)
-        if self.settings.get('only_missing'):
-            rows = cc.missing(rows, model.get('rec') or {}, self.D)
+        def crowns(v):
+            r = cc.timeline(v, self.D)
+            return cc.missing(r, model.get('rec') or {}, self.D) if self.settings.get('only_missing') else r
+        rows = crowns(s if host is None else host)
+        if host is not None:
+            ban = self.card(parent, pad=12)
+            ban.configure(highlightbackground=C['accent'], highlightcolor=C['accent'])
+            ban.pack(fill='x', pady=(0, 8), before=outer)
+            ttk.Button(ban, text=self.t('host_back'), command=lambda: self.set_host(None)).pack(side='right')
+            ttk.Label(ban, text=self.t('host_view', host), font=self.F['bold'], foreground=C['accent'],
+                      style='Card.TLabel').pack(anchor='w')
+            ttk.Label(ban, text=self.t('host_cmp', self.nearest(crowns(s)), self.nearest(rows)),
+                      style='Card.TLabel').pack(anchor='w')
         if not rows:
             ttk.Label(area, text=self.t('all_have'), style='Card.TLabel', wraplength=600, justify='left',
                       padding=(16, 12)).grid(row=0, column=0, columnspan=2, sticky='w')

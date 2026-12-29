@@ -19,14 +19,26 @@ play; when the game isn't running it shows your last save.
 
 One abandon: a quest with a single monster and 0% intruders (e.g. *Big Game Hunting* in the village); wait for
 the base camp, then abandon. In live mode the count drops right away. Every target monster that spawns uses 2
-draws of channel 2 of the random number generator; the second one decides the size. Play alone: in a group the
-host's counter is used.
+draws of channel 2 of the random number generator; the second one decides the size.
+
+## Playing online: you take the host's counter
+
+In a group the host's counter is used, and **as soon as you join someone's quest the game copies their counter
+into yours**, even if you never depart. You keep it afterwards. So if a friend is closer to the crown you want
+(say 2 abandons where you have 4), joining one of their quests takes you to 2 at once.
+
+- At the top the app shows **Your counter**: the number to tell whoever joins your quests.
+- **Host's counter…** lets you type someone else's number and shows the crowns you would get with it,
+  next to your own nearest crown. When you join their quest and the counter changes, the app says so and the list
+  becomes yours.
+- On the command line: `python crowns_portable.py --host 51242`.
 
 ## Live or from the save
 
 When Dolphin is running Monster Hunter Tri, the app reads the emulated RAM and refreshes 4 times per second
 (at the top: *● Live from Dolphin*). It never writes to memory. Otherwise it shows the last save and switches to
 live reading as soon as you start the game.
+With several Dolphins open, it uses the one where the game is moving, not one that is paused or frozen.
 
 | System | How it reads memory | Permissions |
 |---|---|---|
